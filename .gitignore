@@ -2,7 +2,29 @@ node_modules/
 build/
 dist/
 coverage/
+server.js
 .DS_Store
 *.log
+
+# Environment & secrets (never commit!)
 .env*
 !.env.example
+
+# Android & signing secrets (never commit!)
+*.jks
+*.keystore
+keystore.properties
+local.properties
+google-services.json
+firebase-applet-config.json
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
+android/.idea/
+*.apk
+*.aab
+
+# Foreign lockfiles
+bun.lock
+bun.lockb
