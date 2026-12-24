@@ -25,6 +25,7 @@
 3. Open **Actions → Android APK Build (Debug & Release)** and download:
    - `jarvis-debug-apk` (`app-debug.apk`)
    - `jarvis-release-apk` (`app-release.apk` or `app-release-unsigned.apk`)
+   - `jarvis-release-aab` (`app-release.aab` — for Google Play Console when signed)
 
 ## 3. Build Locally in Android Studio
 Requires **Node.js 22**, **JDK 21** (Capacitor 7 / AGP 8.7+ requirement), and **Android Studio** with Android SDK 35.
@@ -38,11 +39,13 @@ cd android
 ./gradlew clean
 ./gradlew assembleDebug
 ./gradlew assembleRelease
+./gradlew bundleRelease
 ```
 
-APKs are generated at:
-- Debug: `android/app/build/outputs/apk/debug/app-debug.apk`
-- Release: `android/app/build/outputs/apk/release/app-release*.apk`
+Outputs are generated at:
+- Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+- Release APK: `android/app/build/outputs/apk/release/app-release*.apk`
+- Release AAB (Play Console): `android/app/build/outputs/bundle/release/app-release.aab`
 
 ### Optional Local Release Signing
 Create an **untracked** `android/keystore.properties` (already ignored by `.gitignore`):

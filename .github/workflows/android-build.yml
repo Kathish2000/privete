@@ -66,7 +66,7 @@ jobs:
           npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npm run android:setup
 
-      - name: Clean, build Debug APK & Release APK
+      - name: Clean, build Debug APK, Release APK & Play Console AAB
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -77,8 +77,9 @@ jobs:
           ./gradlew clean --no-daemon --stacktrace
           ./gradlew assembleDebug --no-daemon --stacktrace
           ./gradlew assembleRelease --no-daemon --stacktrace
-          echo "=== Generated APKs ==="
-          find app/build/outputs/apk -type f -name '*.apk' -exec ls -lh {} \;
+          ./gradlew bundleRelease --no-daemon --stacktrace
+          echo "=== Generated APKs & AABs ==="
+          find app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -exec ls -lh {} \;
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -96,13 +97,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload Release AAB artifact (Google Play Console)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Report build summary
         if: always()
         run: |
-          echo "### Android APK Build Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Android APK & AAB Build Summary" >> "$GITHUB_STEP_SUMMARY"
           echo "- Job status: \`${{ job.status }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Signed release: \`${{ steps.keystore.outputs.signed }}\`" >> "$GITHUB_STEP_SUMMARY"
-          if [ -d android/app/build/outputs/apk ]; then
+          if [ -d android/app/build/outputs ]; then
             echo "- Artifacts:" >> "$GITHUB_STEP_SUMMARY"
-            find android/app/build/outputs/apk -type f -name '*.apk' | sed 's/^/  - \`/;s/$/\`/' >> "$GITHUB_STEP_SUMMARY"
+            find android/app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) | sed 's/^/  - \`/;s/$/\`/' >> "$GITHUB_STEP_SUMMARY"
           fi
