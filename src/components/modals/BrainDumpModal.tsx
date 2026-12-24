@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, Brain, Loader2, CheckCircle2, Sparkles, Calculator, FileText, Bell, ListTodo, Send, Power } from 'lucide-react';
-import type { BrainDumpTask } from '../../types';
+import type { BrainDumpTask, VoiceStyle, ZenVoiceName } from '../../types';
 import { LANGUAGE_TO_BCP47, speakText } from '../../lib/voice';
 
 interface BrainDumpModalProps {
@@ -8,6 +8,9 @@ interface BrainDumpModalProps {
   onTasksExecuted: (tasks: BrainDumpTask[]) => void;
   autoSpeak: boolean;
   language: string;
+  useZenVoice: boolean;
+  voiceName: ZenVoiceName;
+  voiceStyle: VoiceStyle;
 }
 
 const TYPE_META: Record<BrainDumpTask['type'], { label: string; color: string; icon: typeof ListTodo }> = {
@@ -20,7 +23,15 @@ const TYPE_META: Record<BrainDumpTask['type'], { label: string; color: string; i
   system_action: { label: 'Device Action', color: '#F472B6', icon: Sparkles },
 };
 
-export function BrainDumpModal({ onClose, onTasksExecuted, autoSpeak, language }: BrainDumpModalProps) {
+export function BrainDumpModal({
+  onClose,
+  onTasksExecuted,
+  autoSpeak,
+  language,
+  useZenVoice,
+  voiceName,
+  voiceStyle,
+}: BrainDumpModalProps) {
   const [text, setText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +60,12 @@ export function BrainDumpModal({ onClose, onTasksExecuted, autoSpeak, language }
       setBriefing(data.briefing || 'Compound directive decomposed, sir.');
       onTasksExecuted(nextTasks);
       if (autoSpeak && data.briefing) {
-        speakText(data.briefing, { lang: LANGUAGE_TO_BCP47[language] });
+        speakText(data.briefing, {
+          lang: LANGUAGE_TO_BCP47[language],
+          useZenVoice,
+          voiceName,
+          voiceStyle,
+        });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Brain dump processing failed.');

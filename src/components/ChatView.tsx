@@ -2,18 +2,30 @@ import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Send, Volume2, Copy, Check, Trash2, ShieldCheck } from 'lucide-react';
-import type { ChatMessage } from '../types';
+import type { ChatMessage, VoiceStyle, ZenVoiceName } from '../types';
 import { LANGUAGE_TO_BCP47, speakText } from '../lib/voice';
 
 interface ChatViewProps {
   messages: ChatMessage[];
   isStreaming: boolean;
   language: string;
+  useZenVoice: boolean;
+  voiceName: ZenVoiceName;
+  voiceStyle: VoiceStyle;
   onSend: (text: string) => void;
   onClear: () => void;
 }
 
-export function ChatView({ messages, isStreaming, language, onSend, onClear }: ChatViewProps) {
+export function ChatView({
+  messages,
+  isStreaming,
+  language,
+  useZenVoice,
+  voiceName,
+  voiceStyle,
+  onSend,
+  onClear,
+}: ChatViewProps) {
   const [input, setInput] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -138,7 +150,12 @@ export function ChatView({ messages, isStreaming, language, onSend, onClear }: C
                       <button
                         type="button"
                         onClick={() =>
-                          speakText(msg.text, { lang: LANGUAGE_TO_BCP47[language] })
+                          speakText(msg.text, {
+                            lang: LANGUAGE_TO_BCP47[language],
+                            useZenVoice,
+                            voiceName,
+                            voiceStyle,
+                          })
                         }
                         className="flex items-center gap-1 hover:text-amber-300 transition-colors cursor-pointer"
                       >

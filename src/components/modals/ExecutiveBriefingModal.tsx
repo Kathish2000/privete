@@ -1,12 +1,22 @@
 import { useEffect, useState, useCallback } from 'react';
 import { X, Sparkles, RefreshCw, Volume2, Orbit, CheckCircle2, Loader2 } from 'lucide-react';
-import type { PersonalityArchetype, ReminderItem, TodoItem, WorkflowProtocol } from '../../types';
+import type {
+  PersonalityArchetype,
+  ReminderItem,
+  TodoItem,
+  VoiceStyle,
+  WorkflowProtocol,
+  ZenVoiceName,
+} from '../../types';
 import { LANGUAGE_TO_BCP47, speakText } from '../../lib/voice';
 
 interface ExecutiveBriefingModalProps {
   language: string;
   archetype: PersonalityArchetype;
   autoSpeak: boolean;
+  useZenVoice: boolean;
+  voiceName: ZenVoiceName;
+  voiceStyle: VoiceStyle;
   todos: TodoItem[];
   reminders: ReminderItem[];
   workflows: WorkflowProtocol[];
@@ -26,6 +36,9 @@ export function ExecutiveBriefingModal({
   language,
   archetype,
   autoSpeak,
+  useZenVoice,
+  voiceName,
+  voiceStyle,
   todos,
   reminders,
   workflows,
@@ -55,14 +68,19 @@ export function ExecutiveBriefingModal({
       if (!res.ok) throw new Error(json.error || 'Failed to synthesize briefing.');
       setData(json as BriefingData);
       if (autoSpeak && json.spokenBriefing) {
-        speakText(json.spokenBriefing, { lang: LANGUAGE_TO_BCP47[language] });
+        speakText(json.spokenBriefing, {
+          lang: LANGUAGE_TO_BCP47[language],
+          useZenVoice,
+          voiceName,
+          voiceStyle,
+        });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach briefing engine.');
     } finally {
       setLoading(false);
     }
-  }, [language, archetype, autoSpeak, todos, reminders, workflows]);
+  }, [language, archetype, autoSpeak, useZenVoice, voiceName, voiceStyle, todos, reminders, workflows]);
 
   useEffect(() => {
     fetchBriefing();
@@ -132,6 +150,9 @@ export function ExecutiveBriefingModal({
                     onClick={() =>
                       speakText(data.spokenBriefing, {
                         lang: LANGUAGE_TO_BCP47[language],
+                        useZenVoice,
+                        voiceName,
+                        voiceStyle,
                       })
                     }
                     className="shrink-0 flex items-center gap-1 text-[11px] font-mono text-amber-300 hover:text-amber-200 cursor-pointer"

@@ -95,11 +95,17 @@ export interface BrainDumpTask {
   due?: string;
 }
 
+export type ZenVoiceName = 'Zephyr' | 'Kore' | 'Charon' | 'Puck' | 'Fenrir';
+export type VoiceStyle = 'zen' | 'jarvis' | 'warm';
+
 export interface PersonalitySettings {
   archetype: PersonalityArchetype;
   humor: HumorLevel;
   formality: FormalityLevel;
   language: string;
+  useZenVoice: boolean;
+  voiceName: ZenVoiceName;
+  voiceStyle: VoiceStyle;
   emotionalAwareness: boolean;
   autoSpeak: boolean;
   wakeWordEnabled: boolean;

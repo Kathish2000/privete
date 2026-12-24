@@ -12,6 +12,19 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const MODEL_NAME = 'gemini-helium';
 
+// Audio transcription and TTS require v1beta (SDK 3.0+ defaults to v1).
+const audioAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+});
+
+const TTS_STYLE_PROMPTS: Record<string, string> = {
+  zen: 'Calm, serene, meditative Zen voice with gentle warmth, steady unhurried pacing, and crystal-clear pronunciation.',
+  jarvis: 'Poised, calm, refined intelligent assistant voice with composed clarity and understated warmth.',
+  warm: 'Friendly, empathetic, gentle conversational tone with natural rhythm.',
+};
+
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -537,6 +550,89 @@ async function startServer() {
   });
 
   // ---------------------------------------------------------------------------
+  // POST /api/tts — Zen Neural Speech Synthesis (Tamil, Hindi, Malayalam, Kannada, etc.)
+  // ---------------------------------------------------------------------------
+  app.post('/api/tts', async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error: 'GEMINI_API_KEY is not configured. Please add your API key in Settings > Secrets.',
+        });
+        return;
+      }
+
+      const rawText = String(req.body?.text ?? '').trim();
+      const language = String(req.body?.language ?? 'en-GB').trim() || 'en-GB';
+      const voice = String(req.body?.voice ?? 'Zephyr').trim() || 'Zephyr';
+      const styleKey = String(req.body?.style ?? 'zen').trim().toLowerCase();
+
+      if (!rawText) {
+        res.status(400).json({ error: 'text is required' });
+        return;
+      }
+
+      const allowedVoices = new Set(['Zephyr', 'Kore', 'Charon', 'Puck', 'Fenrir']);
+      const safeVoice = allowedVoices.has(voice) ? voice : 'Zephyr';
+      const style = TTS_STYLE_PROMPTS[styleKey] || TTS_STYLE_PROMPTS.zen;
+
+      // Clean markdown symbols before speaking and cap length for snappy latency
+      const cleaned = rawText
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/[#*_`>~]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 1400);
+
+      if (!cleaned) {
+        res.status(400).json({ error: 'No speakable text provided.' });
+        return;
+      }
+
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [
+          {
+            type: 'text',
+            text: cleaned,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style,
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [
+            {
+              language,
+              voice: safeVoice,
+            },
+          ],
+        },
+        store: false,
+      });
+
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        res.status(502).json({ error: 'No audio returned from Zen TTS engine.' });
+        return;
+      }
+
+      res.json({
+        audioBase64: audio.data,
+        mimeType: audio.mime_type || 'audio/wav',
+        voice: safeVoice,
+        language,
+      });
+    } catch (err) {
+      const { status, message } = formatError(err);
+      res.status(status).json({ error: message });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // GET /api/radar — Live OpenSky ADS-B Aircraft + ISS Orbital Telemetry Proxy
   // ---------------------------------------------------------------------------
   app.get('/api/radar', async (req: Request, res: Response) => {
@@ -655,7 +751,7 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);

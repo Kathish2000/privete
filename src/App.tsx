@@ -74,9 +74,10 @@ export default function App() {
   const [workflows, setWorkflows] = useState<WorkflowProtocol[]>(() =>
     loadStorage<WorkflowProtocol[]>(STORAGE_KEYS.workflows, DEFAULT_WORKFLOWS)
   );
-  const [personality, setPersonality] = useState<PersonalitySettings>(() =>
-    loadStorage<PersonalitySettings>(STORAGE_KEYS.personality, DEFAULT_PERSONALITY)
-  );
+  const [personality, setPersonality] = useState<PersonalitySettings>(() => ({
+    ...DEFAULT_PERSONALITY,
+    ...loadStorage<Partial<PersonalitySettings>>(STORAGE_KEYS.personality, {}),
+  }));
   const [skills, setSkills] = useState<Skill[]>(() =>
     loadStorage<Skill[]>(STORAGE_KEYS.skills, [])
   );
@@ -193,8 +194,12 @@ export default function App() {
       if (personality.autoSpeak) {
         speakText(briefing, {
           lang: LANGUAGE_TO_BCP47[personality.language || 'English'],
+          useZenVoice: personality.useZenVoice ?? true,
+          voiceName: personality.voiceName || 'Zephyr',
+          voiceStyle: personality.voiceStyle || 'zen',
           onStart: () => setAuraState('speaking'),
           onEnd: () => setAuraState(isListening ? 'listening' : 'idle'),
+          onError: (errMsg) => appendHudMessage('error', `Voice: ${errMsg}`),
         });
       } else {
         setAuraState('idle');
@@ -297,8 +302,12 @@ export default function App() {
           if (personality.autoSpeak) {
             speakText(reply, {
               lang: LANGUAGE_TO_BCP47[personality.language || 'English'],
+              useZenVoice: personality.useZenVoice ?? true,
+              voiceName: personality.voiceName || 'Zephyr',
+              voiceStyle: personality.voiceStyle || 'zen',
               onStart: () => setAuraState('speaking'),
               onEnd: () => setAuraState('idle'),
+              onError: (errMsg) => appendHudMessage('error', `Voice: ${errMsg}`),
             });
           }
           return;
@@ -386,8 +395,12 @@ export default function App() {
         if (mode === 'jarvis' && personality.autoSpeak && fullText) {
           speakText(fullText, {
             lang: LANGUAGE_TO_BCP47[personality.language || 'English'],
+            useZenVoice: personality.useZenVoice ?? true,
+            voiceName: personality.voiceName || 'Zephyr',
+            voiceStyle: personality.voiceStyle || 'zen',
             onStart: () => setAuraState('speaking'),
             onEnd: () => setAuraState('idle'),
+            onError: (errMsg) => appendHudMessage('error', `Voice: ${errMsg}`),
           });
         } else {
           setAuraState('idle');
@@ -700,6 +713,9 @@ export default function App() {
             messages={chatMessages}
             isStreaming={isStreaming}
             language={personality.language || 'English'}
+            useZenVoice={personality.useZenVoice ?? true}
+            voiceName={personality.voiceName || 'Zephyr'}
+            voiceStyle={personality.voiceStyle || 'zen'}
             onSend={(txt) => streamChat(txt, 'chat')}
             onClear={() => setChatMessages([])}
           />
@@ -722,6 +738,9 @@ export default function App() {
           language={personality.language || 'English'}
           archetype={personality.archetype}
           autoSpeak={personality.autoSpeak}
+          useZenVoice={personality.useZenVoice ?? true}
+          voiceName={personality.voiceName || 'Zephyr'}
+          voiceStyle={personality.voiceStyle || 'zen'}
           todos={todos}
           reminders={reminders}
           workflows={workflows}
@@ -750,6 +769,9 @@ export default function App() {
           onTasksExecuted={handleBrainDumpExecuted}
           autoSpeak={personality.autoSpeak}
           language={personality.language || 'English'}
+          useZenVoice={personality.useZenVoice ?? true}
+          voiceName={personality.voiceName || 'Zephyr'}
+          voiceStyle={personality.voiceStyle || 'zen'}
         />
       )}
       {activeModal === 'radar' && (

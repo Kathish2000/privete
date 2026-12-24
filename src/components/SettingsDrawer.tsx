@@ -1,7 +1,8 @@
-import { X, SlidersHorizontal, ShieldAlert } from 'lucide-react';
+import { X, SlidersHorizontal, ShieldAlert, Volume2 } from 'lucide-react';
 import {
   ARCHETYPE_DESCRIPTIONS,
 } from '../lib/hermes';
+import { LANGUAGE_TO_BCP47, ZEN_VOICES, speakText } from '../lib/voice';
 import {
   SUPPORTED_LANGUAGES,
   type FormalityLevel,
@@ -9,6 +10,7 @@ import {
   type HumorLevel,
   type PersonalityArchetype,
   type PersonalitySettings,
+  type VoiceStyle,
   type WorkflowProtocol,
 } from '../types';
 
@@ -189,10 +191,11 @@ export function SettingsDrawer({
           {/* Toggles */}
           <section className="space-y-2.5">
             <h3 className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
-              Voice & Sensing
+              Voice & Zen Neural TTS
             </h3>
             {[
-              { key: 'autoSpeak' as const, label: 'Auto-speak HUD responses (en-GB)' },
+              { key: 'useZenVoice' as const, label: 'Zen Neural Voice (Tamil & Multilingual)' },
+              { key: 'autoSpeak' as const, label: 'Auto-speak HUD responses' },
               { key: 'wakeWordEnabled' as const, label: 'Wake-word filter ("Hey Jarvis")' },
               { key: 'emotionalAwareness' as const, label: 'Emotional urgency awareness' },
             ].map((item) => (
@@ -203,12 +206,73 @@ export function SettingsDrawer({
                 <span>{item.label}</span>
                 <input
                   type="checkbox"
-                  checked={personality[item.key]}
+                  checked={item.key === 'useZenVoice' ? (personality.useZenVoice ?? true) : personality[item.key]}
                   onChange={(e) => onUpdatePersonality({ [item.key]: e.target.checked })}
                   className="accent-[#00E5FF] w-4 h-4"
                 />
               </label>
             ))}
+
+            {(personality.useZenVoice ?? true) && (
+              <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/15 p-3 space-y-2.5">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['zen', 'jarvis', 'warm'] as VoiceStyle[]).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => onUpdatePersonality({ voiceStyle: st })}
+                      className={`px-2 py-1.5 rounded-lg border text-[11px] font-mono uppercase cursor-pointer ${
+                        (personality.voiceStyle || 'zen') === st
+                          ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF]'
+                          : 'border-white/10 bg-black/30 text-slate-400'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+                <select
+                  value={personality.voiceName || 'Zephyr'}
+                  onChange={(e) =>
+                    onUpdatePersonality({
+                      voiceName: e.target.value as PersonalitySettings['voiceName'],
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-black/45 px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-[#00E5FF]"
+                >
+                  {ZEN_VOICES.map((v) => (
+                    <option key={v.id} value={v.id} className="bg-slate-900">
+                      {v.label} — {v.desc}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lang = personality.language || 'English';
+                    const sample: Record<string, string> = {
+                      Tamil: 'வணக்கம் ஐயா. ஜார்விஸ் ஜென் குரல் இப்போது அமைதியாகத் தயாராக உள்ளது.',
+                      Hindi: 'नमस्ते सर। जार्विस ज़ेन आवाज़ अब शांत रूप से तैयार है।',
+                      Malayalam: 'നമസ്കാരം സർ. ജാർവിസ് സെൻ ശബ്ദം ഇപ്പോൾ തയ്യാറാണ്.',
+                      Kannada: 'ನಮಸ್ಕಾರ ಸರ್. ಜಾರ್ವಿಸ್ ಜೆನ್ ಧ್ವನಿ ಈಗ ಶಾಂತವಾಗಿ ಸಿದ್ಧವಾಗಿದೆ.',
+                    };
+                    speakText(
+                      sample[lang] ||
+                        'Good day, sir. The calm Zen neural voice is calibrated and ready.',
+                      {
+                        lang: LANGUAGE_TO_BCP47[lang] || 'en-GB',
+                        useZenVoice: true,
+                        voiceName: personality.voiceName || 'Zephyr',
+                        voiceStyle: personality.voiceStyle || 'zen',
+                      }
+                    );
+                  }}
+                  className="w-full py-2 rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-mono text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5" /> Test Zen Voice ({personality.language || 'English'})
+                </button>
+              </div>
+            )}
           </section>
 
           {/* Workflow Protocols */}
