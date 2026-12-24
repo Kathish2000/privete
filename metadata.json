@@ -1,0 +1,6 @@
+{
+  "name": "J.A.R.V.I.S. — Autonomous AI HUD",
+  "description": "Web port of AbuZar-Ansarii/Jarvis featuring dual 3D holographic HUD modes, hands-free voice control, Hermes self-evolving memory, streaming AI chat, autonomous task planning, and the Stark Superpowers suite.",
+  "requestFramePermissions": ["microphone", "camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
