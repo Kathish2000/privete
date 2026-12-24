@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - main
+      - master
 
 jobs:
   build-apk:
@@ -32,50 +33,55 @@ jobs:
 
       - name: Install web dependencies & build
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Install Capacitor & scaffold Android project
         env:
           CAP_SERVER_URL: ${{ github.event.inputs.server_url || vars.APP_URL }}
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           if [ -n "$CAP_SERVER_URL" ]; then
-            node -e "
-              const fs = require('fs');
-              const cfg = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
-              cfg.server = { url: process.env.CAP_SERVER_URL, androidScheme: 'https' };
-              fs.writeFileSync('capacitor.config.json', JSON.stringify(cfg, null, 2));
-            "
+            node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          const cfg = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+          cfg.server = { url: process.env.CAP_SERVER_URL, androidScheme: 'https' };
+          fs.writeFileSync('capacitor.config.json', JSON.stringify(cfg, null, 2));
+          EOF
           fi
           npx cap add android
           npx cap sync android
 
       - name: Configure Android permissions (Microphone, Camera, Location, Internet)
         run: |
-          node -e "
-            const fs = require('fs');
-            const manifestPath = 'android/app/src/main/AndroidManifest.xml';
-            let xml = fs.readFileSync(manifestPath, 'utf8');
-            const perms = [
-              'android.permission.INTERNET',
-              'android.permission.RECORD_AUDIO',
-              'android.permission.MODIFY_AUDIO_SETTINGS',
-              'android.permission.CAMERA',
-              'android.permission.ACCESS_FINE_LOCATION',
-              'android.permission.ACCESS_COARSE_LOCATION'
-            ];
-            for (const p of perms) {
-              if (!xml.includes(p)) {
-                xml = xml.replace('</manifest>', '    <uses-permission android:name=\"' + p + '\" />\n</manifest>');
-              }
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+          let xml = fs.readFileSync(manifestPath, 'utf8');
+          const perms = [
+            'android.permission.INTERNET',
+            'android.permission.RECORD_AUDIO',
+            'android.permission.MODIFY_AUDIO_SETTINGS',
+            'android.permission.CAMERA',
+            'android.permission.ACCESS_FINE_LOCATION',
+            'android.permission.ACCESS_COARSE_LOCATION',
+          ];
+          for (const p of perms) {
+            if (!xml.includes(p)) {
+              xml = xml.replace(
+                '</manifest>',
+                `    <uses-permission android:name="${p}" />\n</manifest>`
+              );
             }
-            fs.writeFileSync(manifestPath, xml);
-          "
+          }
+          fs.writeFileSync(manifestPath, xml);
+          EOF
 
       - name: Build Debug APK with Gradle
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
